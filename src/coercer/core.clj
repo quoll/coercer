@@ -46,7 +46,9 @@
   (long x))
 
 (defmethod coerce [Keyword String] [k _]
-  (name k))
+  (if-let [nms (namespace k)]
+    (str nms "/" (name k))
+    (name k)))
 
 (defmethod coerce [String Keyword] [s _]
   (keyword s))
