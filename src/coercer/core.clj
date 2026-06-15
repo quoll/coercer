@@ -1,6 +1,5 @@
 (ns coercer.core
-  (:require [clj-time.coerce :as time]
-            [coercer.time :as ctime])
+  (:require [clj-time.coerce :as time])
   (:import [clojure.lang Keyword Symbol]
            [org.joda.time DateTime]
            [java.util Date]
@@ -96,6 +95,9 @@
 (defmethod coerce [DateTime Date] [dt _]
   (time/to-date dt))
 
+(defmethod coerce [DateTime Instant] [dt _]
+  (Instant/ofEpochMilli (.getMillis ^DateTime dt)))
+
 (defmethod coerce [Date String] [d _]
   (-> (coerce d DateTime)
       (coerce String)))
@@ -103,6 +105,9 @@
 (defmethod coerce [Date Long] [d _]
   (-> (coerce d DateTime)
       (coerce Long)))
+
+(defmethod coerce [Date Instant] [d _]
+  (Date/.toInstant d))
 
 (defmethod coerce [Long Date] [x _]
   (-> (coerce x DateTime)
@@ -113,22 +118,22 @@
       (coerce Date)))
 
 (defmethod coerce [String Instant] [s _]
-  (ctime/parse-instant s))
+  (Instant/parse ^String s))
 
 (defmethod coerce [Instant String] [i _]
   (str i))
 
 (defmethod coerce [Instant Long] [i _]
-  (.getEpochSecond ^Instant i))
+  (.toEpochMilli ^Instant i))
 
 (defmethod coerce [Long Instant] [x _]
   (Instant/ofEpochMilli (long x)))
 
-(defmethod coerce [Date Instant] [d _]
-  (Date/.toInstant d))
-
 (defmethod coerce [Instant Date] [i _]
   (Date/from ^Instant i))
+
+(defmethod coerce [Instant DateTime] [i _]
+  (time/from-long (.toEpochMilli ^Instant i)))
 
 (defmethod coerce [Object String] [x _]
   (.toString ^Object x))
