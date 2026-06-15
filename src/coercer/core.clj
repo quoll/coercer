@@ -1,8 +1,10 @@
 (ns coercer.core
-  (:require [clj-time.coerce :as time])
+  (:require [clj-time.coerce :as time]
+            [coercer.time :as ctime])
   (:import [clojure.lang Keyword Symbol]
            [org.joda.time DateTime]
-           [java.util Date]))
+           [java.util Date]
+           [java.time Instant]))
 
 (def primitives
   {(class (byte-array [])) ::bytes})
@@ -18,29 +20,27 @@
      (aliases t t)]))
 
 (defmethod coerce [String Integer] [s _]
-  (try (Integer. s)
+  (try (Integer/parseInt ^String s)
        (catch NumberFormatException _)))
 
 (defmethod coerce [Object Integer] [x _]
   (int x))
 
 (defmethod coerce [String Double] [s _]
-  (try (Double. s)
-       (catch NumberFormatException _)))
+  (parse-double s))
 
 (defmethod coerce [Object Double] [x _]
   (double x))
 
 (defmethod coerce [String Float] [s _]
-  (try (Float. s)
+  (try (Float/parseFloat ^String s)
        (catch NumberFormatException _)))
 
 (defmethod coerce [Object Float] [x _]
   (float x))
 
 (defmethod coerce [String Long] [s _]
-  (try (Long. s)
-       (catch NumberFormatException _)))
+  (parse-long s))
 
 (defmethod coerce [Object Long] [x _]
   (long x))
@@ -63,10 +63,10 @@
       (coerce Keyword)))
 
 (defmethod coerce [String ::bytes] [s _]
-  (.getBytes s))
+  (.getBytes ^String s))
 
 (defmethod coerce [::bytes String] [x _]
-  (String. x))
+  (String. ^bytes x))
 
 (defmethod coerce [Object ::bytes] [x _]
   (-> (coerce x String)
@@ -110,8 +110,26 @@
   (-> (coerce x DateTime)
       (coerce Date)))
 
+(defmethod coerce [String Instant] [s _]
+  (ctime/parse-instant s))
+
+(defmethod coerce [Instant String] [i _]
+  (str i))
+
+(defmethod coerce [Instant Long] [i _]
+  (.getEpochSecond ^Instant i))
+
+(defmethod coerce [Long Instant] [x _]
+  (Instant/ofEpochMilli (long x)))
+
+(defmethod coerce [Date Instant] [d _]
+  (Date/.toInstant d))
+
+(defmethod coerce [Instant Date] [i _]
+  (Date/from ^Instant i))
+
 (defmethod coerce [Object String] [x _]
-  (.toString x))
+  (.toString ^Object x))
 
 (defmethod coerce [Object Object] [x t]
   (if (isa? (type x) t)
